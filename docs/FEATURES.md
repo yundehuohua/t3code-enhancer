@@ -118,7 +118,7 @@
 | 托盘唤醒 / 改回直接退出 | Windows/Linux 单击托盘图标唤回；右键取消勾选「关闭窗口时最小化到托盘」 |
 
 <details>
-<summary>进阶查阅：全部 19+1 项原子补丁与 6 个外置运行时对照表</summary>
+<summary>进阶查阅：全部 21+1 项原子补丁与 6 个外置运行时对照表</summary>
 
 | 所属模块 | 补丁 ID | 联动组 | 作用范围 | 外置运行时 | 职责 |
 | --- | --- | --- | --- | --- | --- |
@@ -137,6 +137,8 @@
 | `workspace` | `sidebar-new-chat` | — | 前端 | — | 侧边栏常驻搜索与独立「新聊天」入口 |
 | `workspace` | `new-chat-layout` | — | 前端 | — | 新建对话吸底布局与环境/项目/分支托盘 |
 | `workspace` | `workspace-floating-panels` | `FLOATING` | 前端 | `floating-panels-ui.mjs` | 浮窗拖拽缩放磁吸、全屏主对话浮窗与胶囊、主侧互换 |
+| `workspace` | `workspace-floating-mini-player` | `FLOATING` | 前端 | — | 浮动预览小窗尺寸限制与顶部拖拽栏增强 |
+| `workspace` | `workspace-floating-preview-presentation` | `FLOATING` | 前端 | `floating-panels-ui.mjs` | 浏览器浮窗层级置顶与底角圆角同步 |
 | `workspace` | `workspace-floating-tab-bar` | `FLOATING` | 前端 | `tab-bar-ui.mjs` | 新标签页启动台、标签拖出与排序限位 |
 | `workspace` | `workspace-floating-preview-toolbar` | `FLOATING` | 前端 | — | 浏览器浮动入口统一至标签栏 |
 | `workspace` | `workspace-floating-preview-responsive` | `FLOATING` | 前端 | — | 浏览器浮窗随宽度实时响应式排版 |

@@ -19,7 +19,7 @@ flowchart TD
     Engine["补丁构建与校验引擎: lib/engine.cjs"]
     AST["语义定位与 AST 门禁: lib/resolver.cjs + lib/js-ast.cjs + lib/runtime-loader.cjs"]
     ASAR["归档读写层: lib/asar.cjs"]
-    Patches["19+1 原子补丁: lib/patches/*.cjs"]
+    Patches["21+1 原子补丁: lib/patches/*.cjs"]
     Runtime["6 外置零混淆 ESM 运行时: lib/runtime/*.mjs"]
 
     Entry --> CLI
@@ -48,45 +48,48 @@ flowchart TD
 | `lib/packs.cjs` | 5 大模块（`PACKS`）、5 档预设（`PRESETS`）、联动禁用组（`PATCH_GROUPS`）、安装方案解析（`resolveInstallPlan`）与交互菜单 |
 | `lib/install-state.cjs` | 目录级维护锁（`withInstallDirectoryLock`）、原子目录替换与回滚（`replaceStagedInstall`、`recoverPreviousInstall`） |
 | `lib/theme-manager.cjs` | 主题 3 层裁剪（`extractOfficialTheme`）、SHA-256 托管所有权识别（`KNOWN_HISTORICAL_THEME_HASHES` + `.t3code-enhancer-theme-state`）、双阶段主题事务（`prepareThemeTransaction`） |
-| `lib/version.cjs` | SemVer 2.0.0 单一真相源（读取 `package.json`），严格隔离工具版本与 `T3_BASELINE_VERSION`（`0.1.13`，向后兼容 `0.1.12`） |
+| `lib/version.cjs` | SemVer 2.0.0 单一真相源（读取 `package.json`），严格隔离工具版本与 `T3_BASELINE_VERSION`（`0.1.15`，向后兼容 `0.1.12`–`0.1.14`） |
 
 ---
 
-## 2. 19+1 原子补丁 × 目标文件 × 外置运行时全景映射表
+## 2. 21+1 原子补丁 × 目标文件 × 外置运行时全景映射表
 
 按 `ALL_PATCHES` 注册及同文件叠加执行顺序排列：
 
 | # | Patch ID | 所属 Pack | 联动组 | 目标宿主文件（`preferredRegex` / 路径） | 当前 Marker | 外置运行时（`lib/runtime/*.mjs`） |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `no-telemetry` | `privacy` | `PRIVACY` | `apps/server/dist/runtimeLayer-*.mjs` | `T3_NO_TELEMETRY_V1` | — |
-| 2 | `no-telemetry-relay` | `privacy` | `PRIVACY` | `apps/server/dist/WorkflowStore-*.mjs` | `T3_NO_TELEMETRY_RELAY_V1` | — |
-| 3 | `no-telemetry-client` | `privacy` | `PRIVACY` | `apps/server/dist/client/assets/utils-*.js` | `T3_NO_TELEMETRY_CLIENT_V1` | — |
-| 4 | `no-telemetry-ui` | `privacy` | `PRIVACY` | `apps/server/dist/client/assets/SettingsPanels-*.js` | `T3_NO_TELEMETRY_UI_V2` | — |
+| 1 | `no-telemetry` | `privacy` | `PRIVACY` | `apps/server/dist/runtimeLayer-*.mjs` | `T3_NO_TELEMETRY_V2` | — |
+| 2 | `no-telemetry-relay` | `privacy` | `PRIVACY` | `apps/server/dist/WorkflowStore-*.mjs` | `T3_NO_TELEMETRY_RELAY_V2` | — |
+| 3 | `no-telemetry-client` | `privacy` | `PRIVACY` | `apps/server/dist/client/assets/diffRendering-*.js`（兼容 `utils-*`/`button-*`） | `T3_NO_TELEMETRY_CLIENT_V1` | — |
+| 4 | `no-telemetry-ui` | `privacy` | `PRIVACY` | `apps/server/dist/client/assets/SettingsPanels-*.js` | `T3_NO_TELEMETRY_UI_V3` | — |
 | 5 | `no-telemetry-desktop` | `privacy` | `PRIVACY` | `apps/desktop/dist-electron/main.cjs` | `T3_NO_TELEMETRY_DESKTOP_V2` | — |
-| 6 | `timeline-collapse` | `chat` | `TIMELINE` | `apps/server/dist/client/assets/ReadOnlyThreadTimeline-*.js` | `T3_TIMELINE_CASCADE_V7` | `timeline-ui.mjs` |
-| 7 | `timeline-collapse-summary` | `chat` | `TIMELINE` | `apps/server/dist/client/assets/session-logic-*.js` | `T3_TIMELINE_SUMMARY_V4` | — |
-| 8 | `inline-file-diff` | `chat` | `DIFF` | `apps/server/dist/client/assets/ReadOnlyThreadTimeline-*.js` | `T3_INLINE_FILE_DIFF_V13` | `inline-diff-ui.mjs` |
-| 9 | `inline-file-diff-side-reveal` | `chat` | `DIFF` | `apps/server/dist/client/assets/DiffPanel-*.js` | `T3_INLINE_FILE_DIFF_SIDE_REVEAL_V6` | — |
-| 10 | `inline-file-diff-quiet-review-toast` | `chat` | `DIFF` | `apps/server/dist/client/assets/runtime-*.js` | `T3_QUIET_REVIEW_SLOW_TOAST_V1` | — |
-| 11 | `usage-rings` | `composer` | — | `apps/server/dist/client/assets/ThreadRouteView-*.js` | `T3_USAGE_RINGS_V35` | `usage-rings-ui.mjs` |
-| 12 | `sidebar-new-chat` | `workspace` | — | `apps/server/dist/client/assets/main-*.js` | `T3_SIDEBAR_NEW_CHAT_V5` | — |
-| 13 | `new-chat-layout` | `workspace` | — | `apps/server/dist/client/assets/ThreadRouteView-*.js` | `T3_NEW_CHAT_LAYOUT_V10` | — |
-| 14 | `files-changes-explorer` | `chat` | — | `apps/server/dist/client/assets/FilePreviewPanel-*.js` | `T3_FILES_CHANGES_EXPLORER_V9` | `files-explorer-ui.mjs` |
-| 15 | `workspace-floating-panels` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/ThreadRouteView-*.js` | `T3_WORKSPACE_FLOATING_PANELS_V31` | `floating-panels-ui.mjs` |
-| 16 | `workspace-floating-tab-bar` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/PanelLayoutControls-*.js` | `T3_WORKSPACE_FLOATING_TAB_BAR_V16` | `tab-bar-ui.mjs` |
-| 17 | `workspace-floating-preview-toolbar` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/PreviewPanel-*.js` | `T3_WORKSPACE_FLOATING_PREVIEW_TOOLBAR_V2` | — |
-| 18 | `workspace-floating-preview-responsive` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/main-*.js` | `T3_WORKSPACE_FLOATING_PREVIEW_RESPONSIVE_V2` | — |
-| 19 | `desktop-tray` | `workspace` | — | `apps/desktop/dist-electron/main.cjs` | `T3_DESKTOP_TRAY_V1` | — |
-| 20 | `macos-user-data` | macOS 独立模式 | — | `apps/desktop/dist-electron/main.cjs` | `"t3code-enhancer-profile/electron"` | — |
+| 6 | `timeline-collapse` | `chat` | `TIMELINE` | `apps/server/dist/client/assets/ReadOnlyThreadTimeline-*.js` | `T3_TIMELINE_CASCADE_V10` | `timeline-ui.mjs` |
+| 7 | `timeline-collapse-summary` | `chat` | `TIMELINE` | `apps/server/dist/client/assets/collapsible-*.js`（兼容 `session-logic-*`/`issuePresentation-*`） | `T3_TIMELINE_SUMMARY_V5` | — |
+| 8 | `inline-file-diff` | `chat` | `DIFF` | `apps/server/dist/client/assets/ReadOnlyThreadTimeline-*.js` | `T3_INLINE_FILE_DIFF_V15` | `inline-diff-ui.mjs` |
+| 9 | `inline-file-diff-side-reveal` | `chat` | `DIFF` | `apps/server/dist/client/assets/DiffPanel-*.js` | `T3_INLINE_FILE_DIFF_SIDE_REVEAL_V8` | — |
+| 10 | `inline-file-diff-quiet-review-toast` | `chat` | `DIFF` | `apps/server/dist/client/assets/diffRendering-*.js`（兼容 `runtime-*`） | `T3_QUIET_REVIEW_SLOW_TOAST_V1` | — |
+| 11 | `usage-rings` | `composer` | — | `apps/server/dist/client/assets/ThreadRouteView-*.js` | `T3_USAGE_RINGS_V40` | `usage-rings-ui.mjs` |
+| 12 | `sidebar-new-chat` | `workspace` | — | `apps/server/dist/client/assets/main-*.js` | `T3_SIDEBAR_NEW_CHAT_V6` | — |
+| 13 | `new-chat-layout` | `workspace` | — | `apps/server/dist/client/assets/ThreadRouteView-*.js` | `T3_NEW_CHAT_LAYOUT_V12` | — |
+| 14 | `files-changes-explorer` | `chat` | — | `apps/server/dist/client/assets/FilePreviewPanel-*.js` | `T3_FILES_CHANGES_EXPLORER_V11` | `files-explorer-ui.mjs` |
+| 15 | `workspace-floating-panels` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/ThreadRouteView-*.js` | `T3_WORKSPACE_FLOATING_PANELS_V33` | `floating-panels-ui.mjs` |
+| 16 | `workspace-floating-mini-player` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/ThreadPreviewMiniPlayer-*.js`（`0.1.12`–`0.1.14` 为 `ThreadRouteView-*`） | `T3_WORKSPACE_FLOATING_MINI_PLAYER_V1` | — |
+| 17 | `workspace-floating-preview-presentation` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/ServerBrowserSurface-*.js`（`0.1.12`–`0.1.14` 为 `ThreadRouteView-*`） | `T3_WORKSPACE_FLOATING_PREVIEW_PRESENTATION_V1` | `floating-panels-ui.mjs` |
+| 18 | `workspace-floating-tab-bar` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/rightPanelShortcuts-*.js`（兼容 `PanelLayoutControls-*`） | `T3_WORKSPACE_FLOATING_TAB_BAR_V18` | `tab-bar-ui.mjs` |
+| 19 | `workspace-floating-preview-toolbar` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/PreviewPanel-*.js` | `T3_WORKSPACE_FLOATING_PREVIEW_TOOLBAR_V2` | — |
+| 20 | `workspace-floating-preview-responsive` | `workspace` | `FLOATING` | `apps/server/dist/client/assets/main-*.js` | `T3_WORKSPACE_FLOATING_PREVIEW_RESPONSIVE_V2` | — |
+| 21 | `desktop-tray` | `workspace` | — | `apps/desktop/dist-electron/main.cjs` | `T3_DESKTOP_TRAY_V2` | — |
+| 22 | `macos-user-data` | macOS 独立模式 | — | `apps/desktop/dist-electron/main.cjs` | `"t3code-enhancer-profile/electron"` | — |
 
 ### 同文件多补丁叠加顺序（极其关键）
 
-修改下列 4 个共享宿主文件时，前序补丁的输出就是后序补丁的输入：
+修改下列 5 个共享宿主文件时，前序补丁的输出就是后序补丁的输入：
 
 1. **`ReadOnlyThreadTimeline-*.js`**：`timeline-collapse` → `inline-file-diff`
-2. **`ThreadRouteView-*.js`**：`usage-rings` → `new-chat-layout`（按 `ctx.isEnabled("usage-rings")` 决定是否保留右侧权限入口）→ `workspace-floating-panels`
-3. **`main-*.js`**：`sidebar-new-chat` → `workspace-floating-preview-responsive`
-4. **`apps/desktop/dist-electron/main.cjs`**：`no-telemetry-desktop` → `desktop-tray` → `macos-user-data`（仅 macOS 独立配置）
+2. **`diffRendering-*.js`**：`no-telemetry-client` → `inline-file-diff-quiet-review-toast`
+3. **`ThreadRouteView-*.js`**：`usage-rings` → `new-chat-layout`（按 `ctx.isEnabled("usage-rings")` 决定是否保留右侧权限入口）→ `workspace-floating-panels`（`0.1.12`–`0.1.14` 还会接续叠加 `workspace-floating-mini-player` → `workspace-floating-preview-presentation`）
+4. **`main-*.js`**：`sidebar-new-chat` → `workspace-floating-preview-responsive`
+5. **`apps/desktop/dist-electron/main.cjs`**：`no-telemetry-desktop` → `desktop-tray` → `macos-user-data`（仅 macOS 独立配置）
 
 ---
 
@@ -205,7 +208,7 @@ T3 Code 前端由 Rolldown + React Compiler 构建，升级后必然发生：**c
 | 维度 | Windows（`cli.cjs`） | Linux AppImage（`linux.cjs`） | Linux `.deb`/解包（`cli.cjs`） | macOS（`macos.cjs`，Apple Silicon 实测） |
 | --- | --- | --- | --- | --- |
 | 归档形态 | `server.asar` + `app.asar` 双档分离 | 单档合并 `app.asar`（解压 `squashfs-root`） | 单档合并 `app.asar` | 单档合并 `app.asar`（独立副本 `.app`） |
-| 补丁数 | 17（server）+ 2（desktop） | 19 | 19 | 19（共享）或 20（独立含 `macos-user-data`） |
+| 补丁数 | 19（server）+ 2（desktop） | 21 | 21 | 21（共享）或 22（独立含 `macos-user-data`） |
 | 运行态检测 | PowerShell / WMI 进程检查 + 文件锁 | `/proc` 可执行文件/路径检测（`isLinuxAppRunning`） | 同左 | `lsof -w -t` 按可执行文件 inode 检测 |
 | 隔离与启动 | 原地替换 + `.before-t3code-enhancer` 备份 | `~/.local/share/t3code-enhancer/` + `launch.sh`（端口 3774） | 原地替换 + 备份 | `~/Applications/T3 Code Enhancer.app` + `Info.plist` + ad-hoc `codesign` |
 | 特殊约束 | 关闭托盘后才可写入 | 首装校验官方 AppImage SHA-256 | 支持 `--asar` | 禁止 `--asar` 原地改 `.app`，必须经 `--app` 重建并更新 `ElectronAsarIntegrity` |
@@ -214,7 +217,7 @@ T3 Code 前端由 Rolldown + React Compiler 构建，升级后必然发生：**c
 
 - `tests/verify.cjs` 提供三种执行模式。
   - `npm run test:unit`（`--unit`，`<1s`）：Suite 1 ~ 3.7（主题三层分离、纯算法、跨平台 CLI 路由与行尾规范，零外部依赖）。
-  - `npm test` 运行 Suite 1 至 16，在本机原版 `server.asar` 和 `app.asar` 上构建 19 项补丁与 6 个外置运行时，验证 UI、交互、去遥测和托盘行为。本次使用 T3 Code 0.1.13。
+  - `npm test` 运行 Suite 1 至 16，在本机原版 `server.asar` 和 `app.asar` 上构建 21 项补丁与 6 个外置运行时，验证 UI、交互、去遥测和托盘行为。本次使用 T3 Code 0.1.15（兼容 `0.1.12`–`0.1.14`）。
   - `npm run test:full` 增加 Suite 17 和 18。Suite 17 用合成的 `v0.1.99` 归档检验 chunk 重命名、标识符改名、memo 槽位偏移、跨 chunk 导出、失配中止和 ESM 链接。Suite 18 检验三端归档、安装、损坏修复、缩减方案和事务回滚。两者均通过 `createSlimAsar()` 从基线提取目标 chunk 及其直接依赖。
 
 #### 独立浏览器测试（Windows）
